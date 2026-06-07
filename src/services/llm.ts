@@ -106,3 +106,144 @@ export async function estimateFreshness(nameEnglish: string): Promise<FreshnessE
     storageTip: 'Store in refrigerator. Use within a few days for best quality.',
   };
 }
+
+// ─── Recipe & Meal Plan Generation ──────────────────────────────────────────
+
+export interface FamilyProfile {
+  adults: number;
+  children: Array<{ age: number; pickyTextures?: string[]; avoids?: string[] }>;
+}
+
+export class RecipeLLMError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'RecipeLLMError';
+  }
+}
+
+/**
+ * Retry wrapper with exponential backoff (1s, 2s, 4s).
+ * Throws RecipeLLMError if all attempts fail.
+ */
+async function withRetry<T>(
+  fn: () => Promise<T>,
+  maxAttempts: number = 3
+): Promise<T> {
+  let lastError: Error | undefined;
+  for (let attempt = 0; attempt < maxAttempts; attempt++) {
+    try {
+      const result = await fn();
+      return result;
+    } catch (err) {
+      lastError = err instanceof Error ? err : new Error(String(err));
+      if (attempt < maxAttempts - 1) {
+        await new Promise((r) => setTimeout(r, 1000 * 2 ** attempt));
+      }
+    }
+  }
+  throw new RecipeLLMError(
+    `All ${maxAttempts} retry attempts exhausted: ${lastError?.message ?? 'unknown error'}`
+  );
+}
+
+/**
+ * Generate recipes using the local LLM (Ollama).
+ * Sends a structured prompt with family constraints and returns raw JSON string.
+ * Retries up to 3 times with exponential backoff on network error or empty content.
+ */
+export async function generateRecipesLLM(
+  items: Array<{ nameEnglish: string; quantity: string }>,
+  familyProfile: FamilyProfile,
+  opts?: { maxRecipes?: number }
+): Promise<string> {
+  const maxRecipes = opts?.maxRecipes ?? 3;
+  const itemList = items.map((i) => `${i.nameEnglish} (${i.quantity})`).join(', ');
+
+  const childrenDesc = familyProfile.children
+    .map((c) => {
+      let desc = `${c.age}-year-old`;
+      if (c.pickyTextures?.length) desc += ` (avoids textures: ${c.pickyTextures.join(', ')})`;
+      if (c.avoids?.length) desc += ` (avoids flavors: ${c.avoids.join(', ')})`;
+      return desc;
+    })
+    .join('; ');
+
+  const systemPrompt =
+    `You are a zero-waste recipe assistant.\n` +
+    `Family: ${familyProfile.adults} adults, children: ${childrenDesc}.\n` +
+    `CONSTRAINT: Use ONLY the produce listed. Do not add ingredients not in the list.\n` +
+    `CONSTRAINT: One child is 7 years old and texture-sensitive. Include kid-friendly strategies: hiding vegetables in sauces, familiar shapes (nuggets, fritters), mild flavors.\n` +
+    `Return ONLY a valid JSON array. No prose, no markdown.\n` +
+    `JSON schema: [{"name": string, "description": string, "ingredients": [{"item": string, "amount": string}], "instructions": string, "kidFriendlyNotes": string}]`;
+
+  return withRetry(async () => {
+    const response = await client.chat.completions.create({
+      model: LLM_MODEL,
+      temperature: 0.4,
+      max_tokens: 1200,
+      messages: [
+        { role: 'system', content: systemPrompt },
+        { role: 'user', content: `Generate ${maxRecipes} recipes using these vegetables: ${itemList}` },
+      ],
+    });
+
+    const content = response.choices[0]?.message?.content?.trim();
+    if (!content) {
+      throw new RecipeLLMError('Empty response from LLM');
+    }
+    return content;
+  });
+}
+
+/**
+ * Generate a 7-day meal plan using the local LLM (Ollama).
+ * Items must be pre-sorted by perishability (refrigerateMin ASC).
+ * Returns raw JSON string. Retries up to 3 times with exponential backoff.
+ */
+export async function generateMealPlanLLM(
+  items: Array<{ nameEnglish: string; refrigerateMin: number; refrigerateMax: number }>,
+  familyProfile: FamilyProfile
+): Promise<string> {
+  const itemList = items
+    .map((i) => `${i.nameEnglish} (keeps ${i.refrigerateMin}-${i.refrigerateMax} days)`)
+    .join(', ');
+
+  const childrenDesc = familyProfile.children
+    .map((c) => {
+      let desc = `${c.age}-year-old`;
+      if (c.pickyTextures?.length) desc += ` (avoids textures: ${c.pickyTextures.join(', ')})`;
+      if (c.avoids?.length) desc += ` (avoids flavors: ${c.avoids.join(', ')})`;
+      return desc;
+    })
+    .join('; ');
+
+  const systemPrompt =
+    `You are a zero-waste meal planning assistant for a family of ${familyProfile.adults} adults and children: ${childrenDesc}.\n` +
+    `Items are sorted most-perishable first. Schedule the most urgent items on Day 1.\n` +
+    `Day 1 = delivery day. Day 7 = day before next delivery.\n` +
+    `CONSTRAINT: Use ONLY the produce listed. Do not add ingredients not in the list.\n` +
+    `CONSTRAINT: One child is 7 years old and texture-sensitive. Use kid-friendly strategies.\n` +
+    `Return ONLY valid JSON.\n` +
+    `Schema: {"days": [{"day": number, "theme": string, "items": [string], "meals": [{"type": "breakfast"|"lunch"|"dinner", "suggestion": string}]}]}`;
+
+  return withRetry(async () => {
+    const response = await client.chat.completions.create({
+      model: LLM_MODEL,
+      temperature: 0.3,
+      max_tokens: 1500,
+      messages: [
+        { role: 'system', content: systemPrompt },
+        {
+          role: 'user',
+          content: `Create a 7-day meal plan using these vegetables (sorted by urgency): ${itemList}`,
+        },
+      ],
+    });
+
+    const content = response.choices[0]?.message?.content?.trim();
+    if (!content) {
+      throw new RecipeLLMError('Empty response from LLM');
+    }
+    return content;
+  });
+}
