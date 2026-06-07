@@ -31,4 +31,35 @@ export function registerPrompts(server: McpServer): void {
       };
     }
   );
+
+  server.prompt(
+    'eating_order_brief',
+    'Generate a narrative eating plan summarizing what to cook this week and in what order, based on box freshness and a generated meal plan',
+    {},
+    async () => {
+      return {
+        messages: [
+          {
+            role: 'user' as const,
+            content: {
+              type: 'text' as const,
+              text: [
+                'Please create a brief weekly eating brief for my veggie box.',
+                '',
+                'Step 1: Call the get_eating_order tool to see items sorted by urgency.',
+                'Step 2: Call the get_meal_plan tool to get the structured 7-day plan.',
+                'Step 3: Write a friendly 3-4 paragraph narrative that:',
+                '  - Opens with what to eat TODAY and TOMORROW (the most perishable items)',
+                '  - Describes what to cook mid-week (days 3-4) and why',
+                '  - Closes with what\'s stable and can wait until the weekend',
+                '  - Mentions kid-friendly options where relevant (picky 7-year-old in the household)',
+                '',
+                'Keep the tone warm and practical. This is a family of 3 managing a weekly organic veggie box.',
+              ].join('\n'),
+            },
+          },
+        ],
+      };
+    }
+  );
 }

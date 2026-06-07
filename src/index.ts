@@ -19,6 +19,7 @@ import * as llmService from './services/llm.js';
 import { TranslationService } from './services/translation.js';
 import { FreshnessService } from './services/freshness.js';
 import { DeliveryService } from './services/delivery.js';
+import { RecipeService } from './services/recipe.js';
 
 // Provider
 import { fetchBox } from './providers/aarstiderne.js';
@@ -26,6 +27,7 @@ import { fetchBox } from './providers/aarstiderne.js';
 // MCP registrations
 import { registerBoxTools } from './tools/box.js';
 import { registerConfigTools } from './tools/config.js';
+import { registerRecipeTools } from './tools/recipe.js';
 import { registerResources } from './resources/index.js';
 import { registerPrompts } from './prompts/index.js';
 
@@ -77,6 +79,12 @@ const deliveryService = new DeliveryService(
   { get: configRepo.getConfig }
 );
 
+const recipeService = new RecipeService(
+  { generateRecipesLLM: llmService.generateRecipesLLM, generateMealPlanLLM: llmService.generateMealPlanLLM },
+  { get: cacheRepo.getCache, set: cacheRepo.setCache, invalidate: cacheRepo.invalidateCache },
+  { get: configRepo.getConfig }
+);
+
 // Express app
 const app = express();
 app.use(express.json());
@@ -95,6 +103,7 @@ app.post('/mcp', async (req, res) => {
 
   // Register all tools, resources, prompts with services
   registerBoxTools(server, { delivery: deliveryService, freshness: freshnessService });
+  registerRecipeTools(server, { recipe: recipeService, delivery: deliveryService });
   registerConfigTools(server, {
     config: { get: configRepo.getConfig, set: configRepo.setConfig },
     cache: { invalidate: cacheRepo.invalidateCache },
