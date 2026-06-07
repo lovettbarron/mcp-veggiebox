@@ -49,7 +49,7 @@ Plans:
 **Plans:** 2 plans
 
 Plans:
-- [ ] 02-01-PLAN.md — Extend LLMService with recipe/meal-plan generation functions (retry, family profile prompts), build RecipeService (cache keyed by box hash, ingredient post-processing, waste risk analysis)
+- [x] 02-01-PLAN.md — Extend LLMService with recipe/meal-plan generation functions (retry, family profile prompts), build RecipeService (cache keyed by box hash, ingredient post-processing, waste risk analysis)
 - [ ] 02-02-PLAN.md — Register generate_recipes, get_meal_plan, analyze_waste_risk tools and eating_order_brief prompt; wire RecipeService into index.ts
 **UI hint**: no
 
@@ -77,5 +77,5 @@ Phases execute in numeric order: 1 → 2 → 3
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 1. Foundation | 3/3 | Complete | 2026-06-07 |
-| 2. Intelligence | 0/2 | Not started | - |
+| 2. Intelligence | 1/2 | In progress | - |
 | 3. Reminders & Prediction | 0/2 | Not started | - |

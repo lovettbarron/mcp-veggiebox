@@ -31,7 +31,7 @@ Requirements for initial release. Each maps to roadmap phases.
 - [ ] **RECIPE-02**: Recipes respect a family profile config (2 adults, 1 picky 7-year-old with texture/taste preferences)
 - [ ] **RECIPE-03**: Recipe prompt includes kid-friendly strategies (hidden veggies, familiar preparations, texture-safe options)
 - [ ] **RECIPE-04**: User can request a structured weekly eating plan sorted by perishability (what to cook when)
-- [ ] **RECIPE-05**: LLM provider is configurable (local Ollama default, cloud API fallback) via environment variables
+- [x] **RECIPE-05**: LLM provider is configurable (local Ollama default, cloud API fallback) via environment variables
 
 ### Delivery Prediction
 
@@ -107,7 +107,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 | RECIPE-02 | Phase 2 | Pending |
 | RECIPE-03 | Phase 2 | Pending |
 | RECIPE-04 | Phase 2 | Pending |
-| RECIPE-05 | Phase 2 | Pending |
+| RECIPE-05 | Phase 2 | Complete |
 | PRED-01 | Phase 3 | Pending |
 | PRED-02 | Phase 3 | Pending |
 | PRED-03 | Phase 3 | Pending |
