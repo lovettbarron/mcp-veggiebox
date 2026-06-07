@@ -12,7 +12,7 @@ Three phases from zero to a fully deployed MCP server for veggie box freshness t
 
 Decimal phases appear between their surrounding integers in numeric order.
 
-- [ ] **Phase 1: Foundation** - Authenticated Aarstiderne scrape, bilingual box contents, freshness DB, full K3s deployment
+- [x] **Phase 1: Foundation** - Authenticated Aarstiderne scrape, bilingual box contents, freshness DB, full K3s deployment
 - [ ] **Phase 2: Intelligence** - LLM-powered recipes, eating order plans, and waste risk analysis
 - [ ] **Phase 3: Reminders & Prediction** - Pull-based end-of-life alerts, day-before clearout, next-box preview
 
@@ -32,9 +32,9 @@ Decimal phases appear between their surrounding integers in numeric order.
 **Plans:** 3 plans
 
 Plans:
-- [ ] 01-01-PLAN.md — Investigate Aarstiderne XHR endpoint via browser DevTools (auth, response shape, rotation)
-- [ ] 01-02-PLAN.md — Project scaffold: package.json, Drizzle schema, USDA seed, translation seed, MCP server skeleton, K3s manifests, Dockerfile
-- [ ] 01-03-PLAN.md — AarstiderneProvider, domain services (Delivery, Translation, Freshness), MCP tools/resources/prompts wiring, Hermes registration
+- [x] 01-01-PLAN.md — Investigate Aarstiderne XHR endpoint via browser DevTools (auth, response shape, rotation)
+- [x] 01-02-PLAN.md — Project scaffold: package.json, Drizzle schema, USDA seed, translation seed, MCP server skeleton, K3s manifests, Dockerfile
+- [x] 01-03-PLAN.md — AarstiderneProvider, domain services (Delivery, Translation, Freshness), MCP tools/resources/prompts wiring, Hermes registration
 **UI hint**: no
 
 ### Phase 2: Intelligence
@@ -76,6 +76,6 @@ Phases execute in numeric order: 1 → 2 → 3
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Foundation | 0/3 | Not started | - |
+| 1. Foundation | 3/3 | Complete | 2026-06-07 |
 | 2. Intelligence | 0/2 | Not started | - |
 | 3. Reminders & Prediction | 0/2 | Not started | - |

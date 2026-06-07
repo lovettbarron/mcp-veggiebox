@@ -3,15 +3,15 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: executing
-stopped_at: "Roadmap created. Ready to run /gsd:plan-phase 1"
-last_updated: "2026-06-07T18:24:44.025Z"
-last_activity: 2026-06-07 -- Phase 01 planning complete
+stopped_at: "Completed 01-03-PLAN.md — Phase 1 fully implemented"
+last_updated: "2026-06-07T18:39:14Z"
+last_activity: 2026-06-07 -- Plan 01-03 complete (domain services + MCP wiring)
 progress:
   total_phases: 3
   completed_phases: 0
   total_plans: 3
-  completed_plans: 0
-  percent: 0
+  completed_plans: 3
+  percent: 33
 ---
 
 # Project State
@@ -21,35 +21,35 @@ progress:
 See: .planning/PROJECT.md (updated 2026-06-07)
 
 **Core value:** Zero-waste produce management — every item from the box gets eaten at peak freshness or turned into a meal before it goes bad.
-**Current focus:** Phase 1 — Foundation
+**Current focus:** Phase 1 — Foundation (COMPLETE)
 
 ## Current Position
 
 Phase: 1 of 3 (Foundation)
-Plan: 0 of 3 in current phase
-Status: Ready to execute
-Last activity: 2026-06-07 -- Phase 01 planning complete
+Plan: 3 of 3 in current phase (ALL COMPLETE)
+Status: Phase 1 complete — ready for Phase 2
+Last activity: 2026-06-07 -- Plan 01-03 complete (domain services + MCP wiring)
 
-Progress: [░░░░░░░░░░] 0%
+Progress: [###-------] 33%
 
 ## Performance Metrics
 
 **Velocity:**
 
-- Total plans completed: 0
-- Average duration: —
-- Total execution time: 0 hours
+- Total plans completed: 3
+- Average duration: ~4.5 min
+- Total execution time: ~0.25 hours
 
 **By Phase:**
 
 | Phase | Plans | Total | Avg/Plan |
 |-------|-------|-------|----------|
-| - | - | - | - |
+| 01-foundation | 3 | ~13.5 min | ~4.5 min |
 
 **Recent Trend:**
 
-- Last 5 plans: —
-- Trend: —
+- Last 5 plans: 01-01 (investigation), 01-02 (scaffold), 01-03 (services)
+- Trend: Fast — all plans completed same session
 
 *Updated after each plan completion*
 
@@ -60,20 +60,21 @@ Progress: [░░░░░░░░░░] 0%
 Decisions are logged in PROJECT.md Key Decisions table.
 Recent decisions affecting current work:
 
-- Pre-Phase 1: API-sniffing before any scraping code — must validate Aarstiderne auth/endpoint shape via DevTools first (highest-risk unknown)
-- Pre-Phase 1: SQLite WAL mode, block PVC, replicas: 1, SIGTERM handler — must be in initial schema, not retrofitted
-- Pre-Phase 1: `name_translated` column in initial DB schema — required before LLM service is built in Phase 2
-- Pre-Phase 1: Notifications are pull-based (`check_alerts`) — MCP server-push is out of scope; validate Hermes SSE in Phase 3 only
-- Pre-Phase 1: Provider abstraction (EXT-01–03) deferred to v2 — build Aarstiderne concretely, extract interface from working code later
+- Plan 01-01: Aarstiderne BOM API is PUBLIC — no auth required, plain fetch()
+- Plan 01-02: Zod v4 for MCP schema validation, cheerio for HTML parsing
+- Plan 01-03: DI pattern (constructor injection) for all services
+- Plan 01-03: Domain restriction on box URLs (aarstiderne.com only)
+- Plan 01-03: Conservative freshness fallback (3-5 days) when all lookups fail
+- Plan 01-03: Cache invalidation on markItemUsed and set_box_url
 
 ### Pending Todos
 
-None yet.
+None.
 
 ### Blockers/Concerns
 
-- Aarstiderne auth method is unknown (LOW confidence) — Plan 01-01 must unblock this before any scraping code is written
 - Hermes MCP notification support is unvalidated — Phase 3 Plan 03-02 gates push path on this test
+- Aarstiderne auth concern RESOLVED (01-01 confirmed public API)
 
 ## Deferred Items
 
@@ -86,5 +87,5 @@ None yet.
 ## Session Continuity
 
 Last session: 2026-06-07
-Stopped at: Roadmap created. Ready to run /gsd:plan-phase 1
+Stopped at: Completed 01-03-PLAN.md — Phase 1 fully implemented
 Resume file: None
