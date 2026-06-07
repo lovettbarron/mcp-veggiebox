@@ -86,6 +86,16 @@ const TRANSLATION_PAIRS: Array<[string, string]> = [
   ['snogeboenner', 'sugar snap pea'],
   ['edamameboenner', 'edamame'],
   ['vaerloeg', 'spring onion'],
+  // Common compound/plural forms from Aarstiderne
+  ['tomater', 'tomatoes'],
+  ['bladselleri', 'celery'],
+  ['bladselleri i bundt', 'celery bunch'],
+  ['roed groenkaal', 'red kale'],
+  ['ferskner', 'peaches'],
+  ['paerer', 'pears'],
+  ['aebler', 'apples'],
+  ['loeg', 'onion'],
+  ['spidskaal', 'pointed cabbage'],
 ];
 
 export function seedTranslations(): void {

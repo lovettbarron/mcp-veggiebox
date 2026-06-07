@@ -36,6 +36,20 @@ export class TranslationService {
             .replace(/Æ/g, 'Ae').replace(/Ø/g, 'Oe').replace(/Å/g, 'Aa');
   }
 
+  /**
+   * Extract the base produce name from compound forms like "æbler - topaz" → "æbler",
+   * then try common Danish plural→singular mappings (er→, r→, e→).
+   */
+  private extractBaseVariants(s: string): string[] {
+    const base = s.split(/\s*-\s*/)[0]!.trim();
+    const variants = [base];
+    // Danish plural suffixes: -er, -r, -e
+    if (base.endsWith('er')) variants.push(base.slice(0, -2), base.slice(0, -1));
+    else if (base.endsWith('r')) variants.push(base.slice(0, -1));
+    else if (base.endsWith('e')) variants.push(base.slice(0, -1));
+    return variants;
+  }
+
   async translate(danish: string): Promise<string> {
     const normalizedDanish = danish.toLowerCase().trim();
     const asciiVariant = this.toAsciiDanish(normalizedDanish);
@@ -47,6 +61,16 @@ export class TranslationService {
         this.repo.save({ danish: normalizedDanish, english: cached, source: 'seed' });
       }
       return cached;
+    }
+
+    // 1b. Try base name extraction (strip variety suffix, handle plurals)
+    for (const variant of this.extractBaseVariants(normalizedDanish)) {
+      const ascii = this.toAsciiDanish(variant);
+      const match = this.repo.get(variant) || this.repo.get(ascii);
+      if (match) {
+        this.repo.save({ danish: normalizedDanish, english: match, source: 'seed' });
+        return match;
+      }
     }
 
     // 2. Call LLM

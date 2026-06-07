@@ -44,13 +44,26 @@ export class FreshnessService {
   /**
    * Enrich a produce name with freshness data using 3-tier lookup.
    */
+  private singularize(name: string): string[] {
+    const variants = [name];
+    if (name.endsWith('es') && name.length > 3) variants.push(name.slice(0, -2));
+    if (name.endsWith('s') && name.length > 2) variants.push(name.slice(0, -1));
+    // "celery bunch" → "celery"
+    const firstWord = name.split(/\s+/)[0]!;
+    if (firstWord !== name) variants.push(firstWord);
+    return variants;
+  }
+
   async enrich(nameEnglish: string): Promise<FreshnessData> {
     const normalized = nameEnglish.toLowerCase().trim();
 
     // Tier 1: Check USDA/manual seed data (includes user overrides)
-    const seeded = this.repo.getByName(normalized);
-    if (seeded) {
-      return this.recordToFreshnessData(seeded);
+    // Try exact match first, then singular/base forms
+    for (const variant of this.singularize(normalized)) {
+      const seeded = this.repo.getByName(variant);
+      if (seeded) {
+        return this.recordToFreshnessData(seeded);
+      }
     }
 
     // Tier 2: Check cached LLM estimate

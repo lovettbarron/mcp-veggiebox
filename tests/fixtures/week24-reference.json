@@ -1,0 +1,20 @@
+{
+  "description": "Week 24 (2026-06-10) Avlernes Store MixKasse reference from manual inspection",
+  "weekNumber": 24,
+  "shipmentDate": "2026-06-10",
+  "items": [
+    { "nameDanish": "løg", "nameEnglish": "onion", "quantity": "2 stk.", "manufacturer": "Axel Månsson", "countryOfOrigin": "DK" },
+    { "nameDanish": "rød grønkål", "nameEnglish": "red kale", "quantity": "0.30 kg", "manufacturer": "Toftelund Økologi", "countryOfOrigin": "DK" },
+    { "nameDanish": "squash", "nameEnglish": "zucchini", "quantity": "1 stk.", "manufacturer": "Luis Moreno", "countryOfOrigin": "ES" },
+    { "nameDanish": "aubergine - graffitti", "nameEnglish": "eggplant", "quantity": "1 stk.", "manufacturer": "Ana Martínez", "countryOfOrigin": "ES" },
+    { "nameDanish": "tomater", "nameEnglish": "tomatoes", "quantity": "0.50 kg", "manufacturer": "Lykkesholm", "countryOfOrigin": "DK" },
+    { "nameDanish": "spidskål", "nameEnglish": "pointed cabbage", "quantity": "1 stk.", "manufacturer": "Axel Månsson", "countryOfOrigin": "DK" },
+    { "nameDanish": "bladselleri i bundt", "nameEnglish": "celery bunch", "quantity": "1 stk.", "manufacturer": "Camposeven", "countryOfOrigin": "ES" },
+    { "nameDanish": "porre", "nameEnglish": "leek", "quantity": "3 stk.", "manufacturer": "Skyttes Gartneri", "countryOfOrigin": "DK" },
+    { "nameDanish": "mynte", "nameEnglish": "mint", "quantity": "0.02 kg", "manufacturer": "Grønholtgaard", "countryOfOrigin": "DK" },
+    { "nameDanish": "æbler - topaz", "nameEnglish": "apples", "quantity": "0.90 kg", "manufacturer": null, "countryOfOrigin": "DE" },
+    { "nameDanish": "melon - charentais", "nameEnglish": "melon", "quantity": "1 stk.", "manufacturer": "Frankrig", "countryOfOrigin": "FR" },
+    { "nameDanish": "pærer - packham", "nameEnglish": "pears", "quantity": "0.80 kg", "manufacturer": null, "countryOfOrigin": "AR" },
+    { "nameDanish": "ferskner - paraguayos 500 g", "nameEnglish": "peaches", "quantity": "1 stk.", "manufacturer": "Emilio Moreno", "countryOfOrigin": "ES" }
+  ]
+}

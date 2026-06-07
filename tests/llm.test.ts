@@ -1,21 +1,22 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import type { FamilyProfile } from './llm.js';
+import type { FamilyProfile } from '../src/services/llm.js';
 
-// Shared mock create function
-const mockCreate = vi.fn();
+const mockFetch = vi.fn();
+vi.stubGlobal('fetch', mockFetch);
 
-// Mock openai at the top level - must be hoisted
-vi.mock('openai', () => {
+function mockOllamaResponse(content: string) {
   return {
-    default: class MockOpenAI {
-      chat = {
-        completions: {
-          create: mockCreate,
-        },
-      };
-    },
+    ok: true,
+    json: async () => ({ message: { role: 'assistant', content }, done: true }),
   };
-});
+}
+
+function mockOllamaEmpty() {
+  return {
+    ok: true,
+    json: async () => ({ message: { role: 'assistant', content: '' }, done: true }),
+  };
+}
 
 describe('generateRecipesLLM', () => {
   const items = [
@@ -29,11 +30,11 @@ describe('generateRecipesLLM', () => {
   };
 
   beforeEach(() => {
-    mockCreate.mockReset();
+    mockFetch.mockReset();
   });
 
   it('retries on empty response and succeeds on second attempt', async () => {
-    const { generateRecipesLLM } = await import('./llm.js');
+    const { generateRecipesLLM } = await import('../src/services/llm.js');
 
     const validResponse = JSON.stringify([
       {
@@ -45,29 +46,22 @@ describe('generateRecipesLLM', () => {
       },
     ]);
 
-    // First call returns empty (triggers retry), second succeeds
-    mockCreate
-      .mockResolvedValueOnce({
-        choices: [{ message: { content: '' } }],
-      })
-      .mockResolvedValueOnce({
-        choices: [{ message: { content: validResponse } }],
-      });
+    mockFetch
+      .mockResolvedValueOnce(mockOllamaEmpty())
+      .mockResolvedValueOnce(mockOllamaResponse(validResponse));
 
     const result = await generateRecipesLLM(items, familyProfile);
     expect(result).toBe(validResponse);
-    expect(mockCreate).toHaveBeenCalledTimes(2);
+    expect(mockFetch).toHaveBeenCalledTimes(2);
   });
 
   it('throws RecipeLLMError when all 3 retries return empty content', async () => {
-    const { generateRecipesLLM, RecipeLLMError } = await import('./llm.js');
+    const { generateRecipesLLM, RecipeLLMError } = await import('../src/services/llm.js');
 
-    mockCreate.mockResolvedValue({
-      choices: [{ message: { content: '' } }],
-    });
+    mockFetch.mockResolvedValue(mockOllamaEmpty());
 
     await expect(generateRecipesLLM(items, familyProfile)).rejects.toThrow(RecipeLLMError);
-    expect(mockCreate).toHaveBeenCalledTimes(3);
+    expect(mockFetch).toHaveBeenCalledTimes(3);
   });
 });
 
@@ -83,11 +77,11 @@ describe('generateMealPlanLLM', () => {
   };
 
   beforeEach(() => {
-    mockCreate.mockReset();
+    mockFetch.mockReset();
   });
 
   it('prompt contains Day 1 and Day 7 keywords', async () => {
-    const { generateMealPlanLLM } = await import('./llm.js');
+    const { generateMealPlanLLM } = await import('../src/services/llm.js');
 
     const validResponse = JSON.stringify({
       days: [
@@ -96,27 +90,22 @@ describe('generateMealPlanLLM', () => {
       ],
     });
 
-    mockCreate.mockResolvedValueOnce({
-      choices: [{ message: { content: validResponse } }],
-    });
+    mockFetch.mockResolvedValueOnce(mockOllamaResponse(validResponse));
 
     await generateMealPlanLLM(items, familyProfile);
 
-    // Verify the system prompt mentions Day 1 and Day 7
-    const callArgs = mockCreate.mock.calls[0][0];
-    const systemMessage = callArgs.messages.find((m: { role: string }) => m.role === 'system');
+    const callBody = JSON.parse(mockFetch.mock.calls[0][1].body);
+    const systemMessage = callBody.messages.find((m: { role: string }) => m.role === 'system');
     expect(systemMessage.content).toContain('Day 1');
     expect(systemMessage.content).toContain('Day 7');
   });
 
   it('throws RecipeLLMError when all 3 retries return empty content', async () => {
-    const { generateMealPlanLLM, RecipeLLMError } = await import('./llm.js');
+    const { generateMealPlanLLM, RecipeLLMError } = await import('../src/services/llm.js');
 
-    mockCreate.mockResolvedValue({
-      choices: [{ message: { content: '' } }],
-    });
+    mockFetch.mockResolvedValue(mockOllamaEmpty());
 
     await expect(generateMealPlanLLM(items, familyProfile)).rejects.toThrow(RecipeLLMError);
-    expect(mockCreate).toHaveBeenCalledTimes(3);
+    expect(mockFetch).toHaveBeenCalledTimes(3);
   });
 });

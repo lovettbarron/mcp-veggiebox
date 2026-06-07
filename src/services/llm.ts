@@ -1,13 +1,44 @@
-import OpenAI from 'openai';
-
-const LLM_BASE_URL = process.env.LLM_BASE_URL ?? 'http://100.121.41.62:11434/v1';
+const LLM_BASE_URL = process.env.LLM_BASE_URL ?? 'http://localhost:11434';
 const LLM_MODEL = process.env.LLM_MODEL ?? 'qwen3.6:27b';
-const LLM_API_KEY = process.env.LLM_API_KEY ?? 'ollama';
+const LLM_TIMEOUT = parseInt(process.env.LLM_TIMEOUT ?? '120000', 10);
 
-const client = new OpenAI({
-  baseURL: LLM_BASE_URL,
-  apiKey: LLM_API_KEY,
-});
+interface ChatMessage {
+  role: 'system' | 'user' | 'assistant';
+  content: string;
+}
+
+interface OllamaChatResponse {
+  message: { role: string; content: string };
+  done: boolean;
+}
+
+async function ollamaChat(
+  messages: ChatMessage[],
+  opts: { maxTokens?: number; temperature?: number } = {}
+): Promise<string> {
+  const response = await fetch(`${LLM_BASE_URL}/api/chat`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      model: LLM_MODEL,
+      messages,
+      think: false,
+      stream: false,
+      options: {
+        num_predict: opts.maxTokens ?? 500,
+        temperature: opts.temperature ?? 0.3,
+      },
+    }),
+    signal: AbortSignal.timeout(LLM_TIMEOUT),
+  });
+
+  if (!response.ok) {
+    throw new Error(`Ollama API error: ${response.status} ${response.statusText}`);
+  }
+
+  const data = (await response.json()) as OllamaChatResponse;
+  return data.message?.content?.trim() ?? '';
+}
 
 export interface FreshnessEstimate {
   refrigerateMin: number;
@@ -22,25 +53,19 @@ export interface FreshnessEstimate {
 export async function translateProduceName(danish: string): Promise<string> {
   for (let attempt = 0; attempt < 2; attempt++) {
     try {
-      const response = await client.chat.completions.create({
-        model: LLM_MODEL,
-        temperature: 0.1,
-        max_tokens: 30,
-        messages: [
+      const result = await ollamaChat(
+        [
           {
             role: 'system',
             content:
               'You are a produce translator. Translate the Danish produce name to English. ' +
               'Return ONLY the English name, nothing else. No explanation, no punctuation.',
           },
-          {
-            role: 'user',
-            content: danish,
-          },
+          { role: 'user', content: danish },
         ],
-      });
+        { maxTokens: 30, temperature: 0.1 }
+      );
 
-      const result = response.choices[0]?.message?.content?.trim();
       if (result && result.length > 0) {
         return result.toLowerCase();
       }
@@ -49,7 +74,6 @@ export async function translateProduceName(danish: string): Promise<string> {
     }
   }
 
-  // Fallback: return the Danish name as-is
   console.warn(`LLM translation failed for "${danish}" — using Danish name as fallback`);
   return danish;
 }
@@ -60,11 +84,8 @@ export async function translateProduceName(danish: string): Promise<string> {
  */
 export async function estimateFreshness(nameEnglish: string): Promise<FreshnessEstimate> {
   try {
-    const response = await client.chat.completions.create({
-      model: LLM_MODEL,
-      temperature: 0.2,
-      max_tokens: 150,
-      messages: [
+    const content = await ollamaChat(
+      [
         {
           role: 'system',
           content:
@@ -78,11 +99,10 @@ export async function estimateFreshness(nameEnglish: string): Promise<FreshnessE
           content: `How long does fresh ${nameEnglish} last in the refrigerator?`,
         },
       ],
-    });
+      { maxTokens: 150, temperature: 0.2 }
+    );
 
-    const content = response.choices[0]?.message?.content?.trim();
     if (content) {
-      // Extract JSON from response (handle potential markdown code blocks)
       const jsonMatch = content.match(/\{[\s\S]*\}/);
       if (jsonMatch) {
         const parsed = JSON.parse(jsonMatch[0]) as FreshnessEstimate;
@@ -177,17 +197,14 @@ export async function generateRecipesLLM(
     `JSON schema: [{"name": string, "description": string, "ingredients": [{"item": string, "amount": string}], "instructions": string, "kidFriendlyNotes": string}]`;
 
   return withRetry(async () => {
-    const response = await client.chat.completions.create({
-      model: LLM_MODEL,
-      temperature: 0.4,
-      max_tokens: 1200,
-      messages: [
+    const content = await ollamaChat(
+      [
         { role: 'system', content: systemPrompt },
         { role: 'user', content: `Generate ${maxRecipes} recipes using these vegetables: ${itemList}` },
       ],
-    });
+      { maxTokens: 2000, temperature: 0.4 }
+    );
 
-    const content = response.choices[0]?.message?.content?.trim();
     if (!content) {
       throw new RecipeLLMError('Empty response from LLM');
     }
@@ -227,20 +244,17 @@ export async function generateMealPlanLLM(
     `Schema: {"days": [{"day": number, "theme": string, "items": [string], "meals": [{"type": "breakfast"|"lunch"|"dinner", "suggestion": string}]}]}`;
 
   return withRetry(async () => {
-    const response = await client.chat.completions.create({
-      model: LLM_MODEL,
-      temperature: 0.3,
-      max_tokens: 1500,
-      messages: [
+    const content = await ollamaChat(
+      [
         { role: 'system', content: systemPrompt },
         {
           role: 'user',
           content: `Create a 7-day meal plan using these vegetables (sorted by urgency): ${itemList}`,
         },
       ],
-    });
+      { maxTokens: 2000, temperature: 0.3 }
+    );
 
-    const content = response.choices[0]?.message?.content?.trim();
     if (!content) {
       throw new RecipeLLMError('Empty response from LLM');
     }
@@ -263,11 +277,8 @@ export async function generateSeasonalContextLLM(month: number): Promise<string>
   const monthName = MONTH_NAMES[(month - 1) % 12] ?? 'January';
   try {
     return await withRetry(async () => {
-      const response = await client.chat.completions.create({
-        model: LLM_MODEL,
-        temperature: 0.4,
-        max_tokens: 200,
-        messages: [
+      const content = await ollamaChat(
+        [
           {
             role: 'system',
             content:
@@ -281,9 +292,9 @@ export async function generateSeasonalContextLLM(month: number): Promise<string>
             content: `What's in season for organic veggie boxes in Denmark in ${monthName}?`,
           },
         ],
-      });
+        { maxTokens: 200, temperature: 0.4 }
+      );
 
-      const content = response.choices[0]?.message?.content?.trim();
       if (!content) {
         throw new RecipeLLMError('Empty seasonal context response from LLM');
       }
