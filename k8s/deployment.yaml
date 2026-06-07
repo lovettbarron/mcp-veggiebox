@@ -1,0 +1,65 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mcp-veggie
+  namespace: mcp-veggie
+  labels:
+    app: mcp-veggie
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: mcp-veggie
+  template:
+    metadata:
+      labels:
+        app: mcp-veggie
+    spec:
+      imagePullSecrets:
+        - name: ghcr-creds
+      securityContext:
+        runAsUser: 1001
+        runAsGroup: 1001
+        fsGroup: 1001
+      containers:
+        - name: mcp-veggie
+          image: ghcr.io/lovettbarron/mcp-veggie:latest
+          ports:
+            - name: http
+              containerPort: 3006
+              protocol: TCP
+          envFrom:
+            - configMapRef:
+                name: mcp-veggie-config
+            - secretRef:
+                name: mcp-veggie-secrets
+          volumeMounts:
+            - name: data
+              mountPath: /data
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 3006
+            initialDelaySeconds: 10
+            periodSeconds: 30
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 3006
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 256Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: mcp-veggie-data
