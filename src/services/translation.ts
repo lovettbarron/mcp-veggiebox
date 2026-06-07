@@ -31,16 +31,21 @@ export class TranslationService {
     this.llm = llm;
   }
 
-  /**
-   * Translate a Danish produce name to English.
-   * Uses cache-first strategy with LLM fallback.
-   */
+  private toAsciiDanish(s: string): string {
+    return s.replace(/æ/g, 'ae').replace(/ø/g, 'oe').replace(/å/g, 'aa')
+            .replace(/Æ/g, 'Ae').replace(/Ø/g, 'Oe').replace(/Å/g, 'Aa');
+  }
+
   async translate(danish: string): Promise<string> {
     const normalizedDanish = danish.toLowerCase().trim();
+    const asciiVariant = this.toAsciiDanish(normalizedDanish);
 
-    // 1. Check cache
-    const cached = this.repo.get(normalizedDanish);
+    // 1. Check cache (try both Unicode and ASCII variants)
+    const cached = this.repo.get(normalizedDanish) || this.repo.get(asciiVariant);
     if (cached) {
+      if (!this.repo.get(normalizedDanish)) {
+        this.repo.save({ danish: normalizedDanish, english: cached, source: 'seed' });
+      }
       return cached;
     }
 
