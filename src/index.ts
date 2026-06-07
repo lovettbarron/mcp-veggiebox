@@ -21,6 +21,7 @@ import { FreshnessService } from './services/freshness.js';
 import { DeliveryService } from './services/delivery.js';
 import { RecipeService } from './services/recipe.js';
 import { AlertService } from './services/alerts.js';
+import { PreviewService } from './services/preview.js';
 
 // Provider
 import { fetchBox } from './providers/aarstiderne.js';
@@ -30,6 +31,7 @@ import { registerBoxTools } from './tools/box.js';
 import { registerConfigTools } from './tools/config.js';
 import { registerRecipeTools } from './tools/recipe.js';
 import { registerAlertTools } from './tools/alerts.js';
+import { registerPreviewTools } from './tools/preview.js';
 import { registerResources } from './resources/index.js';
 import { registerPrompts } from './prompts/index.js';
 
@@ -83,6 +85,11 @@ const deliveryService = new DeliveryService(
 
 const alertService = new AlertService(deliveryService);
 
+const previewService = new PreviewService(
+  { get: cacheRepo.getCache, set: cacheRepo.setCache },
+  { generateSeasonalContextLLM: llmService.generateSeasonalContextLLM }
+);
+
 const recipeService = new RecipeService(
   { generateRecipesLLM: llmService.generateRecipesLLM, generateMealPlanLLM: llmService.generateMealPlanLLM },
   { get: cacheRepo.getCache, set: cacheRepo.setCache, invalidate: cacheRepo.invalidateCache },
@@ -109,6 +116,7 @@ app.post('/mcp', async (req, res) => {
   registerBoxTools(server, { delivery: deliveryService, freshness: freshnessService });
   registerRecipeTools(server, { recipe: recipeService, delivery: deliveryService });
   registerAlertTools(server, { alert: alertService });
+  registerPreviewTools(server, { preview: previewService });
   registerConfigTools(server, {
     config: { get: configRepo.getConfig, set: configRepo.setConfig },
     cache: { invalidate: cacheRepo.invalidateCache },

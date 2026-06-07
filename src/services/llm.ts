@@ -247,3 +247,49 @@ export async function generateMealPlanLLM(
     return content;
   });
 }
+
+// ─── Seasonal Context ──────────────────────────────────────────────────────────
+
+const MONTH_NAMES = [
+  'January', 'February', 'March', 'April', 'May', 'June',
+  'July', 'August', 'September', 'October', 'November', 'December',
+];
+
+/**
+ * Generate seasonal context for Danish organic produce in a given month.
+ * Never throws — returns a safe fallback string on failure.
+ */
+export async function generateSeasonalContextLLM(month: number): Promise<string> {
+  const monthName = MONTH_NAMES[(month - 1) % 12] ?? 'January';
+  try {
+    return await withRetry(async () => {
+      const response = await client.chat.completions.create({
+        model: LLM_MODEL,
+        temperature: 0.4,
+        max_tokens: 200,
+        messages: [
+          {
+            role: 'system',
+            content:
+              'You are a Danish produce expert. Describe in 2-3 sentences what seasonal ' +
+              `vegetables are typically available from Danish organic farms in ${monthName}. ` +
+              'Focus on what is likely to appear in a weekly organic veggie box subscription ' +
+              'this time of year. Be specific and practical.',
+          },
+          {
+            role: 'user',
+            content: `What's in season for organic veggie boxes in Denmark in ${monthName}?`,
+          },
+        ],
+      });
+
+      const content = response.choices[0]?.message?.content?.trim();
+      if (!content) {
+        throw new RecipeLLMError('Empty seasonal context response from LLM');
+      }
+      return content;
+    });
+  } catch {
+    return 'Seasonal information unavailable. Check your box contents for what\'s in season.';
+  }
+}
