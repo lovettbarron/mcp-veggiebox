@@ -13,7 +13,7 @@ Three phases from zero to a fully deployed MCP server for veggie box freshness t
 Decimal phases appear between their surrounding integers in numeric order.
 
 - [x] **Phase 1: Foundation** - Authenticated Aarstiderne scrape, bilingual box contents, freshness DB, full K3s deployment
-- [ ] **Phase 2: Intelligence** - LLM-powered recipes, eating order plans, and waste risk analysis
+- [x] **Phase 2: Intelligence** - LLM-powered recipes, eating order plans, and waste risk analysis
 - [ ] **Phase 3: Reminders & Prediction** - Pull-based end-of-life alerts, day-before clearout, next-box preview
 
 ## Phase Details
@@ -50,7 +50,7 @@ Plans:
 
 Plans:
 - [x] 02-01-PLAN.md — Extend LLMService with recipe/meal-plan generation functions (retry, family profile prompts), build RecipeService (cache keyed by box hash, ingredient post-processing, waste risk analysis)
-- [ ] 02-02-PLAN.md — Register generate_recipes, get_meal_plan, analyze_waste_risk tools and eating_order_brief prompt; wire RecipeService into index.ts
+- [x] 02-02-PLAN.md — Register generate_recipes, get_meal_plan, analyze_waste_risk tools and eating_order_brief prompt; wire RecipeService into index.ts
 **UI hint**: no
 
 ### Phase 3: Reminders & Prediction
@@ -77,5 +77,5 @@ Phases execute in numeric order: 1 → 2 → 3
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 1. Foundation | 3/3 | Complete | 2026-06-07 |
-| 2. Intelligence | 1/2 | In progress | - |
+| 2. Intelligence | 2/2 | Complete | 2026-06-07 |
 | 3. Reminders & Prediction | 0/2 | Not started | - |
