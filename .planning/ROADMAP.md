@@ -29,12 +29,12 @@ Decimal phases appear between their surrounding integers in numeric order.
   3. Items are sorted by optimal eating order (most perishable first) and the user can mark individual items as consumed
   4. User can configure delivery day, box URL, language settings, and family profile via environment/config; server persists state across restarts in SQLite on a PVC
   5. Server is reachable by the Hermes gateway over streamable-HTTP and all MCP tools, resources, and prompts are registered and functional
-**Plans**: TBD
+**Plans:** 3 plans
 
 Plans:
-- [ ] 01-01: Investigate Aarstiderne auth and API shape (DevTools inspection, document XHR endpoints and session method before writing any scraping code)
-- [ ] 01-02: Project scaffold, SQLite schema with WAL + SIGTERM handler, USDA FoodKeeper seed, translation dictionary, and core MCP server wiring
-- [ ] 01-03: Aarstiderne provider (fetch, parse, cache, structural assertions), domain services (Delivery, Freshness), MCP tools/resources, K3s manifests
+- [ ] 01-01-PLAN.md — Investigate Aarstiderne XHR endpoint via browser DevTools (auth, response shape, rotation)
+- [ ] 01-02-PLAN.md — Project scaffold: package.json, Drizzle schema, USDA seed, translation seed, MCP server skeleton, K3s manifests, Dockerfile
+- [ ] 01-03-PLAN.md — AarstiderneProvider, domain services (Delivery, Translation, Freshness), MCP tools/resources/prompts wiring, Hermes registration
 **UI hint**: no
 
 ### Phase 2: Intelligence
