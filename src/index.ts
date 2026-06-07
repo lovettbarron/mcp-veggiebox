@@ -6,6 +6,24 @@ import { dirname } from 'path';
 import { db, sqlite } from './db/index.js';
 import { runMigrations } from './db/migrate.js';
 import { runSeeds } from './seed/run.js';
+
+// Repositories
+import * as configRepo from './repositories/config.js';
+import * as translationRepo from './repositories/translation.js';
+import * as freshnessRepo from './repositories/freshness.js';
+import * as cacheRepo from './repositories/cache.js';
+import * as boxRepo from './repositories/box.js';
+
+// Services
+import * as llmService from './services/llm.js';
+import { TranslationService } from './services/translation.js';
+import { FreshnessService } from './services/freshness.js';
+import { DeliveryService } from './services/delivery.js';
+
+// Provider
+import { fetchBox } from './providers/aarstiderne.js';
+
+// MCP registrations
 import { registerBoxTools } from './tools/box.js';
 import { registerConfigTools } from './tools/config.js';
 import { registerResources } from './resources/index.js';
@@ -24,6 +42,41 @@ console.log('Migrations complete.');
 
 runSeeds();
 
+// Instantiate services with dependency injection
+const translationService = new TranslationService(
+  { get: translationRepo.getTranslation, save: translationRepo.saveTranslation },
+  { translateProduceName: llmService.translateProduceName }
+);
+
+const freshnessService = new FreshnessService(
+  {
+    getByName: freshnessRepo.getByName,
+    getLLMEstimate: freshnessRepo.getLLMEstimate,
+    save: freshnessRepo.saveFreshnessRecord,
+    saveLLMEstimate: freshnessRepo.saveLLMEstimate,
+  },
+  { estimateFreshness: llmService.estimateFreshness }
+);
+
+const deliveryService = new DeliveryService(
+  fetchBox,
+  {
+    get: cacheRepo.getCache,
+    set: cacheRepo.setCache,
+    invalidate: cacheRepo.invalidateCache,
+  },
+  {
+    saveDelivery: boxRepo.saveDelivery,
+    getLatestDelivery: boxRepo.getLatestDelivery,
+    getItems: boxRepo.getItems,
+    markItemUsed: boxRepo.markItemUsed,
+    saveItems: boxRepo.saveItems,
+  },
+  translationService,
+  freshnessService,
+  { get: configRepo.getConfig }
+);
+
 // Express app
 const app = express();
 app.use(express.json());
@@ -40,10 +93,16 @@ app.post('/mcp', async (req, res) => {
     version: '1.0.0',
   });
 
-  // Register all tools, resources, prompts
-  registerBoxTools(server);
-  registerConfigTools(server);
-  registerResources(server);
+  // Register all tools, resources, prompts with services
+  registerBoxTools(server, { delivery: deliveryService, freshness: freshnessService });
+  registerConfigTools(server, {
+    config: { get: configRepo.getConfig, set: configRepo.setConfig },
+    cache: { invalidate: cacheRepo.invalidateCache },
+  });
+  registerResources(server, {
+    delivery: deliveryService,
+    config: { get: configRepo.getConfig, getAll: configRepo.getAllConfig },
+  });
   registerPrompts(server);
 
   const transport = new StreamableHTTPServerTransport({

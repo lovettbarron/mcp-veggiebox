@@ -1,0 +1,18 @@
+# Hermes Agent Gateway Registration for mcp-veggie
+#
+# This is NOT a standalone ConfigMap. Add this entry to the existing
+# Hermes configuration at:
+#   ~/src/turingpi/apps/base/hermes/configmap.yaml
+#
+# Under the `servers:` key in the hermes-config ConfigMap, add:
+
+# ---
+# servers:
+#   veggie:
+#     url: "http://mcp-veggie.mcp-veggie.svc.cluster.local:3006/mcp"
+#     timeout: 120
+# ---
+
+# Port 3006 is the next available (grafana=3005, knowledge=3007).
+# DNS resolves via K3s CoreDNS: <service>.<namespace>.svc.cluster.local
+# Namespace: mcp-veggie (created by k8s/namespace.yaml in this repo)
