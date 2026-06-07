@@ -91,42 +91,42 @@ Which phases cover which requirements. Updated during roadmap creation.
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| BOX-01 | — | Pending |
-| BOX-02 | — | Pending |
-| BOX-03 | — | Pending |
-| BOX-04 | — | Pending |
-| BOX-05 | — | Pending |
-| BOX-06 | — | Pending |
-| FRESH-01 | — | Pending |
-| FRESH-02 | — | Pending |
-| FRESH-03 | — | Pending |
-| FRESH-04 | — | Pending |
-| FRESH-05 | — | Pending |
-| FRESH-06 | — | Pending |
-| RECIPE-01 | — | Pending |
-| RECIPE-02 | — | Pending |
-| RECIPE-03 | — | Pending |
-| RECIPE-04 | — | Pending |
-| RECIPE-05 | — | Pending |
-| PRED-01 | — | Pending |
-| PRED-02 | — | Pending |
-| PRED-03 | — | Pending |
-| CFG-01 | — | Pending |
-| CFG-02 | — | Pending |
-| CFG-03 | — | Pending |
-| CFG-04 | — | Pending |
-| MCP-01 | — | Pending |
-| MCP-02 | — | Pending |
-| MCP-03 | — | Pending |
-| MCP-04 | — | Pending |
-| MCP-05 | — | Pending |
-| MCP-06 | — | Pending |
+| BOX-01 | Phase 1 | Pending |
+| BOX-02 | Phase 1 | Pending |
+| BOX-03 | Phase 1 | Pending |
+| BOX-04 | Phase 1 | Pending |
+| BOX-05 | Phase 1 | Pending |
+| BOX-06 | Phase 1 | Pending |
+| FRESH-01 | Phase 1 | Pending |
+| FRESH-02 | Phase 1 | Pending |
+| FRESH-03 | Phase 1 | Pending |
+| FRESH-04 | Phase 1 | Pending |
+| FRESH-05 | Phase 1 | Pending |
+| FRESH-06 | Phase 3 | Pending |
+| RECIPE-01 | Phase 2 | Pending |
+| RECIPE-02 | Phase 2 | Pending |
+| RECIPE-03 | Phase 2 | Pending |
+| RECIPE-04 | Phase 2 | Pending |
+| RECIPE-05 | Phase 2 | Pending |
+| PRED-01 | Phase 3 | Pending |
+| PRED-02 | Phase 3 | Pending |
+| PRED-03 | Phase 3 | Pending |
+| CFG-01 | Phase 1 | Pending |
+| CFG-02 | Phase 1 | Pending |
+| CFG-03 | Phase 1 | Pending |
+| CFG-04 | Phase 1 | Pending |
+| MCP-01 | Phase 1 | Pending |
+| MCP-02 | Phase 1 | Pending |
+| MCP-03 | Phase 1 | Pending |
+| MCP-04 | Phase 1 | Pending |
+| MCP-05 | Phase 1 | Pending |
+| MCP-06 | Phase 1 | Pending |
 
 **Coverage:**
 - v1 requirements: 30 total
-- Mapped to phases: 0
-- Unmapped: 30
+- Mapped to phases: 30
+- Unmapped: 0
 
 ---
 *Requirements defined: 2026-06-07*
-*Last updated: 2026-06-07 after initial definition*
+*Last updated: 2026-06-07 after roadmap creation — traceability complete*
