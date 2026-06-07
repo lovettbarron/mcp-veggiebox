@@ -62,11 +62,11 @@ Plans:
   1. User (or Hermes on a schedule) can call `check_alerts` and receive a list of items within 1-2 days of spoilage, including suggested same-day uses
   2. The day before a scheduled delivery, a clearout summary of remaining items and suggested uses is available via MCP tool
   3. User can call `preview_next_delivery` and receive a best-effort prediction of next week's box contents scraped from Aarstiderne "Ugens menuer" page, with seasonal context
-**Plans**: TBD
+**Plans:** 2 plans
 
 Plans:
-- [ ] 03-01: `check_alerts` tool, SchedulerService (node-cron: 6-hourly freshness, daily delivery proximity check), `pending_notifications` table, day-before clearout tool
-- [ ] 03-02: `preview_next_delivery` tool (scrape "Ugens menuer", seasonal context via LLM), validate Hermes SSE notification support and wire push path if confirmed
+- [ ] 03-01-PLAN.md — AlertService (check_alerts + get_clearout_summary), pull-based, no scheduler, stateless freshness computation
+- [ ] 03-02-PLAN.md — PreviewService (scrape "Ugens menuer"), generateSeasonalContextLLM, preview_next_delivery tool with 6h cache
 **UI hint**: no
 
 ## Progress
