@@ -22,6 +22,7 @@ import { DeliveryService } from './services/delivery.js';
 import { RecipeService } from './services/recipe.js';
 import { AlertService } from './services/alerts.js';
 import { PreviewService } from './services/preview.js';
+import { ProduceKnowledgeService } from './services/produce-knowledge.js';
 
 // Provider
 import { fetchBox } from './providers/aarstiderne.js';
@@ -83,7 +84,9 @@ const deliveryService = new DeliveryService(
   { get: configRepo.getConfig }
 );
 
-const alertService = new AlertService(deliveryService);
+const produceKnowledge = new ProduceKnowledgeService();
+
+const alertService = new AlertService(deliveryService, produceKnowledge);
 
 const previewService = new PreviewService(
   { get: cacheRepo.getCache, set: cacheRepo.setCache },
@@ -93,7 +96,8 @@ const previewService = new PreviewService(
 const recipeService = new RecipeService(
   { generateRecipesLLM: llmService.generateRecipesLLM, generateMealPlanLLM: llmService.generateMealPlanLLM },
   { get: cacheRepo.getCache, set: cacheRepo.setCache, invalidate: cacheRepo.invalidateCache },
-  { get: configRepo.getConfig }
+  { get: configRepo.getConfig },
+  produceKnowledge
 );
 
 // Express app
@@ -113,7 +117,7 @@ app.post('/mcp', async (req, res) => {
   });
 
   // Register all tools, resources, prompts with services
-  registerBoxTools(server, { delivery: deliveryService, freshness: freshnessService });
+  registerBoxTools(server, { delivery: deliveryService, freshness: freshnessService, knowledge: produceKnowledge });
   registerRecipeTools(server, { recipe: recipeService, delivery: deliveryService });
   registerAlertTools(server, { alert: alertService });
   registerPreviewTools(server, { preview: previewService });

@@ -17,6 +17,7 @@ import type { BoxItem, EnrichedBox } from '../types.js';
 import type { FamilyProfile } from './llm.js';
 import type { getCache, setCache, invalidateCache } from '../repositories/cache.js';
 import type { getConfig } from '../repositories/config.js';
+import type { ProduceKnowledgeService } from './produce-knowledge.js';
 
 // ─── Exported Types ──────────────────────────────────────────────────────────
 
@@ -57,11 +58,12 @@ export interface LLMRecipeService {
   generateRecipesLLM: (
     items: Array<{ nameEnglish: string; quantity: string }>,
     familyProfile: FamilyProfile,
-    opts?: { maxRecipes?: number }
+    opts?: { maxRecipes?: number; produceContext?: string }
   ) => Promise<string>;
   generateMealPlanLLM: (
     items: Array<{ nameEnglish: string; refrigerateMin: number; refrigerateMax: number }>,
-    familyProfile: FamilyProfile
+    familyProfile: FamilyProfile,
+    opts?: { produceContext?: string }
   ) => Promise<string>;
 }
 
@@ -119,11 +121,13 @@ export class RecipeService {
   private llm: LLMRecipeService;
   private cacheRepo: CacheRepo;
   private configRepo: ConfigRepo;
+  private knowledge: ProduceKnowledgeService | null;
 
-  constructor(llm: LLMRecipeService, cacheRepo: CacheRepo, configRepo: ConfigRepo) {
+  constructor(llm: LLMRecipeService, cacheRepo: CacheRepo, configRepo: ConfigRepo, knowledge?: ProduceKnowledgeService) {
     this.llm = llm;
     this.cacheRepo = cacheRepo;
     this.configRepo = configRepo;
+    this.knowledge = knowledge ?? null;
   }
 
   /**
@@ -161,9 +165,13 @@ export class RecipeService {
       return [];
     }
 
+    // Build produce knowledge context for LLM
+    const produceContext = this.knowledge?.buildRecipeContext(items.map(i => i.nameEnglish));
+
     // Call LLM
     const rawResponse = await this.llm.generateRecipesLLM(items, familyProfile, {
       maxRecipes: opts?.maxRecipes ?? 3,
+      produceContext,
     });
 
     // Parse JSON response (T-02-02 mitigation)
@@ -256,10 +264,13 @@ export class RecipeService {
       return this.buildFallbackPlan();
     }
 
+    // Build produce knowledge context for LLM
+    const produceContext = this.knowledge?.buildRecipeContext(items.map(i => i.nameEnglish));
+
     // Call LLM
     let rawResponse: string;
     try {
-      rawResponse = await this.llm.generateMealPlanLLM(items, familyProfile);
+      rawResponse = await this.llm.generateMealPlanLLM(items, familyProfile, { produceContext });
     } catch {
       return this.buildFallbackPlan();
     }
@@ -340,14 +351,19 @@ export class RecipeService {
         riskLevel = 'low';
       }
 
-      // Generate suggestion
+      // Generate suggestion — use produce knowledge for actionable advice
       let suggestion: string;
       if (coveredByMealPlan) {
         suggestion = 'Covered by meal plan.';
       } else if (riskLevel === 'high') {
-        suggestion = 'Use today or tomorrow. Not in meal plan.';
+        const rescue = this.knowledge?.getWasteRescue(item.nameEnglish);
+        suggestion = rescue ?? 'Use today or tomorrow. Not in meal plan.';
       } else if (riskLevel === 'medium') {
-        suggestion = 'Schedule within 2-3 days.';
+        const methods = this.knowledge?.getPreservationMethods(item.nameEnglish);
+        const easy = methods?.find(m => m.effort === 'trivial' || m.effort === 'easy');
+        suggestion = easy
+          ? `Schedule within 2-3 days, or preserve: ${easy.description}`
+          : 'Schedule within 2-3 days.';
       } else {
         suggestion = 'Stable — use later in the week.';
       }

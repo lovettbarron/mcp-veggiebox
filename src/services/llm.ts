@@ -174,7 +174,7 @@ async function withRetry<T>(
 export async function generateRecipesLLM(
   items: Array<{ nameEnglish: string; quantity: string }>,
   familyProfile: FamilyProfile,
-  opts?: { maxRecipes?: number }
+  opts?: { maxRecipes?: number; produceContext?: string }
 ): Promise<string> {
   const maxRecipes = opts?.maxRecipes ?? 3;
   const itemList = items.map((i) => `${i.nameEnglish} (${i.quantity})`).join(', ');
@@ -188,13 +188,17 @@ export async function generateRecipesLLM(
     })
     .join('; ');
 
-  const systemPrompt =
-    `You are a zero-waste recipe assistant.\n` +
+  let systemPrompt =
+    `You are a zero-waste recipe assistant for a Danish family.\n` +
     `Family: ${familyProfile.adults} adults, children: ${childrenDesc}.\n` +
     `CONSTRAINT: Use ONLY the produce listed. Do not add ingredients not in the list.\n` +
     `CONSTRAINT: One child is 7 years old and texture-sensitive. Include kid-friendly strategies: hiding vegetables in sauces, familiar shapes (nuggets, fritters), mild flavors.\n` +
     `Return ONLY a valid JSON array. No prose, no markdown.\n` +
     `JSON schema: [{"name": string, "description": string, "ingredients": [{"item": string, "amount": string}], "instructions": string, "kidFriendlyNotes": string}]`;
+
+  if (opts?.produceContext) {
+    systemPrompt += `\n\nProduce knowledge (use for pairings, kid strategies, and yield estimates):\n${opts.produceContext}`;
+  }
 
   return withRetry(async () => {
     const content = await ollamaChat(
@@ -219,7 +223,8 @@ export async function generateRecipesLLM(
  */
 export async function generateMealPlanLLM(
   items: Array<{ nameEnglish: string; refrigerateMin: number; refrigerateMax: number }>,
-  familyProfile: FamilyProfile
+  familyProfile: FamilyProfile,
+  opts?: { produceContext?: string }
 ): Promise<string> {
   const itemList = items
     .map((i) => `${i.nameEnglish} (keeps ${i.refrigerateMin}-${i.refrigerateMax} days)`)
@@ -234,14 +239,18 @@ export async function generateMealPlanLLM(
     })
     .join('; ');
 
-  const systemPrompt =
-    `You are a zero-waste meal planning assistant for a family of ${familyProfile.adults} adults and children: ${childrenDesc}.\n` +
+  let systemPrompt =
+    `You are a zero-waste meal planning assistant for a Danish family of ${familyProfile.adults} adults and children: ${childrenDesc}.\n` +
     `Items are sorted most-perishable first. Schedule the most urgent items on Day 1.\n` +
     `Day 1 = delivery day. Day 7 = day before next delivery.\n` +
     `CONSTRAINT: Use ONLY the produce listed. Do not add ingredients not in the list.\n` +
     `CONSTRAINT: One child is 7 years old and texture-sensitive. Use kid-friendly strategies.\n` +
     `Return ONLY valid JSON.\n` +
     `Schema: {"days": [{"day": number, "theme": string, "items": [string], "meals": [{"type": "breakfast"|"lunch"|"dinner", "suggestion": string}]}]}`;
+
+  if (opts?.produceContext) {
+    systemPrompt += `\n\nProduce knowledge (use for pairings, kid strategies, and yield estimates):\n${opts.produceContext}`;
+  }
 
   return withRetry(async () => {
     const content = await ollamaChat(

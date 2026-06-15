@@ -2,10 +2,12 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
 import type { DeliveryService } from '../services/delivery.js';
 import type { FreshnessService } from '../services/freshness.js';
+import type { ProduceKnowledgeService } from '../services/produce-knowledge.js';
 
 export interface BoxToolServices {
   delivery: DeliveryService;
   freshness: FreshnessService;
+  knowledge?: ProduceKnowledgeService;
 }
 
 export function registerBoxTools(server: McpServer, services: BoxToolServices): void {
@@ -93,10 +95,18 @@ export function registerBoxTools(server: McpServer, services: BoxToolServices): 
     async () => {
       try {
         const box = await services.delivery.getCurrentBox({});
-        // Items are already sorted by perishability in getCurrentBox
-        const eatingOrder = box.items
-          .filter((item) => !item.usedAt)
-          .map((item, index) => ({
+        const unused = box.items.filter((item) => !item.usedAt);
+
+        // Sort by perishability, then use days_to_use_first_in_box as tiebreaker
+        const sorted = [...unused].sort((a, b) => {
+          const diff = a.freshness.refrigerateMin - b.freshness.refrigerateMin;
+          if (diff !== 0) return diff;
+          const aPriority = services.knowledge?.getDaysToUseFirst(a.nameEnglish) ?? 2;
+          const bPriority = services.knowledge?.getDaysToUseFirst(b.nameEnglish) ?? 2;
+          return aPriority - bPriority;
+        });
+
+        const eatingOrder = sorted.map((item, index) => ({
             priority: index + 1,
             nameEnglish: item.nameEnglish,
             nameDanish: item.nameDanish,
@@ -145,11 +155,15 @@ export function registerBoxTools(server: McpServer, services: BoxToolServices): 
             },
             wastePreventionTip:
               item.freshness.refrigerateMin <= 2
-                ? 'Use soon! Consider cooking today or freezing.'
+                ? (services.knowledge?.getWasteRescue(item.nameEnglish) ?? 'Use soon! Consider cooking today or freezing.')
                 : item.freshness.refrigerateMin <= 4
                   ? 'Plan to use within a few days.'
                   : 'Good for the week. Store properly.',
           }));
+
+        const storageWarnings = services.knowledge?.buildStorageWarnings(
+          status.map(s => s.nameEnglish)
+        ) ?? [];
 
         return {
           content: [
@@ -163,6 +177,7 @@ export function registerBoxTools(server: McpServer, services: BoxToolServices): 
                     urgent: status.filter((s) => s.freshness.minDays <= 2).length,
                     thisWeek: status.filter((s) => s.freshness.minDays <= 5).length,
                   },
+                  storageWarnings,
                 },
                 null,
                 2

@@ -2,7 +2,7 @@
 
 MCP server for tracking weekly Aarstiderne veggie box deliveries. Translates Danish produce names, provides USDA-sourced freshness windows, generates zero-waste recipes via local LLM, and alerts when items are about to expire.
 
-Built for a family of 3 in Denmark. Deployed on a K3s cluster alongside an Ollama instance.
+Built for a family of 3 in Denmark (two adults, one texture-sensitive 7-year-old). Deployed on a K3s cluster alongside an Ollama instance.
 
 ## Tools
 
@@ -11,13 +11,28 @@ Built for a family of 3 in Denmark. Deployed on a K3s cluster alongside an Ollam
 | `get_current_box` | Fetch this week's box contents with translations, freshness data, and eating order |
 | `generate_recipes` | Zero-waste recipes using current box items, with kid-friendly strategies |
 | `get_meal_plan` | 7-day structured plan scheduling perishable items first |
-| `check_alerts` | Items nearing expiration that need attention |
-| `analyze_waste_risk` | Items at risk of going to waste |
+| `check_alerts` | Items nearing expiration with specific waste-rescue advice |
+| `analyze_waste_risk` | Items at risk of going to waste with preservation suggestions |
 | `mark_item_used` | Mark an item as consumed |
-| `get_eating_order` | Priority list by perishability |
-| `get_freshness_status` | Full freshness report with storage tips |
+| `get_eating_order` | Priority list by perishability (with knowledge-base tiebreaker) |
+| `get_freshness_status` | Full freshness report with storage tips and ethylene warnings |
 | `override_freshness` | Correct a freshness estimate from experience |
 | `set_box_url` | Configure the Aarstiderne box URL |
+
+## Produce Knowledge Base
+
+A 151-item knowledge base (`src/seed/produce-knowledge.json`) provides Denmark-specific produce intelligence loaded into memory at startup. Each entry includes:
+
+- **Danish season data** — peak months, source (Danish farm vs import)
+- **Yield notes** — practical quantities for meal planning ("500g carrots = 400ml soup base for 2")
+- **Preservation methods** — 2-4 practical methods per item with effort level and shelf life
+- **Waste rescue** — specific "it's going soft, do THIS now" advice per item
+- **Flavor pairings** — what goes well together and what to avoid
+- **Kid strategy** — acceptance level, texture notes, winning preparations, and hiding methods for a texture-sensitive child
+- **Ethylene data** — producer/sensitive classification drives storage co-location warnings
+- **Box priority** — `days_to_use_first_in_box` (1-3) used as eating-order tiebreaker
+
+This data enriches LLM prompts for recipes and meal plans, powers waste-rescue suggestions in alerts, and provides ethylene storage warnings in freshness reports.
 
 ## Setup
 
@@ -30,7 +45,7 @@ npm start
 ```
 
 Requires:
-- Node.js 20+
+- Node.js 22+
 - Ollama running with `qwen3.6:27b` (or any model via `LLM_MODEL` env var)
 - An Aarstiderne box subscription URL
 
@@ -51,7 +66,8 @@ Requires:
 - **LLM:** Ollama native API with `think: false` for fast structured output
 - **Provider:** Aarstiderne BOM API (no auth required)
 - **Translation:** Seed cache of 93 Danish produce names + LLM fallback
-- **Freshness:** 70-item USDA dataset + LLM fallback with conservative bias
+- **Freshness:** 151-item USDA dataset + LLM fallback with conservative bias
+- **Produce Knowledge:** 151-item in-memory knowledge base with Danish-specific context, kid strategies, ethylene data, and preservation methods
 
 ## K8s Deployment
 

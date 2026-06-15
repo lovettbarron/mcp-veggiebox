@@ -6,6 +6,7 @@
  */
 
 import type { EnrichedBox, Schedule, BoxItem } from '../types.js';
+import type { ProduceKnowledgeService } from './produce-knowledge.js';
 
 // Minimal interface for DeliveryService dependency
 export interface DeliveryServiceIface {
@@ -38,9 +39,11 @@ export interface ClearoutSummary {
 
 export class AlertService {
   private delivery: DeliveryServiceIface;
+  private knowledge: ProduceKnowledgeService | null;
 
-  constructor(delivery: DeliveryServiceIface) {
+  constructor(delivery: DeliveryServiceIface, knowledge?: ProduceKnowledgeService) {
     this.delivery = delivery;
+    this.knowledge = knowledge ?? null;
   }
 
   /**
@@ -146,7 +149,9 @@ export class AlertService {
   }
 
   private getSuggestedUse(item: BoxItem): string {
-    // Use storage tip if it contains actionable advice
+    const wasteRescue = this.knowledge?.getWasteRescue(item.nameEnglish);
+    if (wasteRescue) return wasteRescue;
+
     const tip = item.freshness.storageTip;
     if (tip && tip.length > 0 && !tip.toLowerCase().startsWith('store')) {
       return tip;
